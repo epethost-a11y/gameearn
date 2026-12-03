@@ -3,7 +3,7 @@ name: Build APK
 on:
   push:
     paths:
-      - 'app.zip'
+      - '*.zip'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 
@@ -15,12 +15,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Check app.zip
-        run: test -f app.zip || (echo "app.zip repo ke root mein upload karo" && exit 1)
+      - name: Find newest zip
+        run: |
+          ZIP=""
+          while IFS= read -r f; do
+            if [ -n "$f" ] && [ -f "$f" ]; then ZIP="$f"; break; fi
+          done < <(git log --diff-filter=AM --name-only --pretty=format: -- '*.zip')
+          if [ -z "$ZIP" ]; then echo "Repo ke root mein zip upload karo"; exit 1; fi
+          echo "Using zip: $ZIP"
+          echo "ZIP_FILE=$ZIP" >> "$GITHUB_ENV"
 
       - name: Unzip
-        run: unzip -q -o app.zip -d app_src
+        run: unzip -q -o "$ZIP_FILE" -d app_src
 
       - uses: actions/setup-java@v4
         with:
