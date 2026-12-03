@@ -1,0 +1,60 @@
+name: Build APK
+
+on:
+  push:
+    paths:
+      - 'app.zip'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check app.zip
+        run: test -f app.zip || (echo "app.zip repo ke root mein upload karo" && exit 1)
+
+      - name: Unzip
+        run: unzip -q -o app.zip -d app_src
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+
+      - name: Create android project
+        run: flutter create --platforms=android --org com.vidohost.blockpuzzle --project-name block_puzzle build_app
+
+      - name: Copy app code
+        run: |
+          rm -rf build_app/lib build_app/test
+          cp -r app_src/lib build_app/lib
+          cp app_src/pubspec.yaml build_app/pubspec.yaml
+
+      - name: Analyze
+        working-directory: build_app
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Build APK
+        working-directory: build_app
+        run: flutter build apk --release
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Build ${{ github.run_number }}
+          files: build_app/build/app/outputs/flutter-apk/app-release.apk
