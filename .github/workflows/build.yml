@@ -1,7 +1,3 @@
-      - name: Add INTERNET permission
-        run: |
-          f=android/app/src/main/AndroidManifest.xml
-          grep -q 'android.permission.INTERNET' $f || sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' $f
 name: Build APK
 
 on:
@@ -54,6 +50,12 @@ jobs:
           rm -rf build_app/lib build_app/test
           cp -r app_src/lib build_app/lib
           cp app_src/pubspec.yaml build_app/pubspec.yaml
+
+      - name: Add INTERNET permission
+        run: |
+          f=build_app/android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.INTERNET' $f || sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' $f
+          grep -n 'android.permission.INTERNET' $f
 
       - name: Analyze
         working-directory: build_app
