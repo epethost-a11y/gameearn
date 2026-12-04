@@ -63,9 +63,15 @@ jobs:
           flutter pub get
           flutter analyze --no-fatal-infos --no-fatal-warnings
 
-      - name: Build APK
+      - name: Build APK (retries if the download server is busy)
         working-directory: build_app
-        run: flutter build apk --release
+        run: |
+          for i in 1 2 3; do
+            if flutter build apk --release; then exit 0; fi
+            echo "Build failed (attempt $i of 3). Waiting 60 seconds, then trying again."
+            sleep 60
+          done
+          exit 1
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
